@@ -115,4 +115,12 @@ def delete_event(session: Session, event_id: int) -> None:
 
 
 def add_seats(session: Session, event_id: int, seats: int) -> Event:
-    raise NotImplementedError
+    if not isinstance(seats, int) or seats < 1:
+        raise InvalidSeatCountError(
+            f"Seats to add must be a whole number of at least 1, got {seats!r}."
+        )
+    event = _get_event_or_raise(session, event_id)
+    # Increment in SQL, not Python, so concurrent changes to the count aren't lost.
+    event.seats_available = Event.seats_available + seats
+    session.commit()
+    return event
