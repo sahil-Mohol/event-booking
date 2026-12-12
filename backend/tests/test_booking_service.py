@@ -1,0 +1,50 @@
+from datetime import timedelta
+from decimal import Decimal
+
+import pytest
+
+from app.models import Booking, Event, User
+from app.services.bookings import book_tickets
+from app.services.events import create_event
+from tests.factories import NOW, valid_event_fields
+
+
+@pytest.fixture
+def user(db_session):
+    # Created directly: register_user's Argon2 hashing is deliberately slow.
+    user = User(email="bob@example.com", password_hash="not-a-real-hash")
+    db_session.add(user)
+    db_session.commit()
+    return user
+
+
+@pytest.fixture
+def event(db_session):
+    return create_event(
+        db_session,
+        **valid_event_fields(
+            starts_at=NOW + timedelta(days=30),
+            ticket_price=Decimal("499.00"),
+            seats_available=100,
+        ),
+    )
+
+
+def seats_left(db_session, event):
+    db_session.expire_all()  # force the next read to come from the database
+    return db_session.get(Event, event.id).seats_available
+
+
+def test_book_tickets_stores_a_confirmed_booking_and_decreases_seats(db_session, user, event):
+    booking = book_tickets(db_session, user_id=user.id, event_id=event.id, tickets=3, now=NOW)
+
+    assert booking.id is not None
+    assert seats_left(db_session, event) == 97
+
+    stored = db_session.get(Booking, booking.id)
+    assert stored.user_id == user.id
+    assert stored.event_id == event.id
+    assert stored.tickets == 3
+    assert stored.total_price == Decimal("1497.00")
+    assert stored.booked_at == NOW
+    assert stored.status == "confirmed"
