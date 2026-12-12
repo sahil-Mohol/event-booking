@@ -13,6 +13,11 @@ class InvalidTicketCountError(Exception):
 def book_tickets(
     session: Session, *, user_id: int, event_id: int, tickets: int, now: datetime
 ) -> Booking:
+    # bool is a subclass of int in Python, so True would otherwise pass as 1.
+    if isinstance(tickets, bool) or not isinstance(tickets, int) or tickets < 1:
+        raise InvalidTicketCountError(
+            f"Tickets must be a whole number of at least 1, got {tickets!r}."
+        )
     event = session.get(Event, event_id)
     session.execute(
         update(Event)
