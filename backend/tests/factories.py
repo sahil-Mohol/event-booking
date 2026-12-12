@@ -1,0 +1,27 @@
+"""Shared test data builders."""
+
+from datetime import UTC, datetime
+from decimal import Decimal
+
+MISSING_EVENT_ID = 999_999
+NOW = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
+
+
+def valid_event_fields(**overrides):
+    fields = {
+        "code": "EVT-001",
+        "name": "Rock Night",
+        "venue": "Town Hall",
+        "category": "concert",
+        "starts_at": datetime(2027, 3, 14, 19, 30, tzinfo=UTC),
+        "ticket_price": Decimal("499.00"),
+        "seats_available": 100,
+    }
+    return fields | overrides
+
+
+def editable_event_fields(**overrides):
+    """valid_event_fields minus seats_available, which update_event doesn't accept."""
+    fields = valid_event_fields(**overrides)
+    del fields["seats_available"]
+    return fields
