@@ -100,4 +100,8 @@ def list_upcoming_events(session: Session, *, now: datetime) -> list[Event]:
 
 
 def delete_event(session: Session, event_id: int) -> None:
-    raise NotImplementedError
+    event = session.get(Event, event_id)
+    if event is None:
+        raise EventNotFoundError(f"Event {event_id} does not exist.")
+    session.delete(event)
+    session.commit()
