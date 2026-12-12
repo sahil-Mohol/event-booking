@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -94,4 +95,5 @@ def update_event(
 
 
 def list_upcoming_events(session: Session, *, now: datetime) -> list[Event]:
-    raise NotImplementedError
+    query = select(Event).where(Event.starts_at > now).order_by(Event.starts_at)
+    return list(session.scalars(query))
