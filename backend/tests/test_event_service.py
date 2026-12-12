@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -9,6 +10,7 @@ from app.models import Event
 from app.services.events import (
     DuplicateEventCodeError,
     EventNotFoundError,
+    InvalidCategoryError,
     create_event,
     update_event,
 )
@@ -131,3 +133,30 @@ def test_update_event_that_does_not_exist_raises_not_found(db_session):
         update_event(db_session, MISSING_EVENT_ID, **editable_event_fields())
 
     assert db_session.scalar(select(func.count()).select_from(Event)) == 0
+
+
+@pytest.mark.parametrize("category", ["concert", "conference", "sports", "theatre"])
+def test_create_event_accepts_each_allowed_category(db_session, category):
+    event = create_event(db_session, **valid_event_fields(category=category))
+
+    db_session.expire_all()
+    assert db_session.get(Event, event.id).category == category
+
+
+@pytest.mark.parametrize("category", ["music", "opera", ""])
+def test_create_event_with_unknown_category_raises_invalid_category(db_session, category):
+    with pytest.raises(InvalidCategoryError, match=re.escape(repr(category))):
+        create_event(db_session, **valid_event_fields(category=category))
+
+    assert db_session.scalar(select(func.count()).select_from(Event)) == 0
+
+
+@pytest.mark.parametrize("category", ["music", "opera", ""])
+def test_update_event_with_unknown_category_raises_invalid_category(db_session, category):
+    event = create_event(db_session, **valid_event_fields(category="concert"))
+
+    with pytest.raises(InvalidCategoryError, match=re.escape(repr(category))):
+        update_event(db_session, event.id, **editable_event_fields(category=category))
+
+    db_session.expire_all()
+    assert db_session.get(Event, event.id).category == "concert"
