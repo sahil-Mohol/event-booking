@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 EVENT_CODE_UNIQUE_CONSTRAINT = "uq_events_code"
+USER_EMAIL_UNIQUE_CONSTRAINT = "uq_users_email"
 
 
 class EventCategory(StrEnum):
@@ -33,6 +34,7 @@ class Event(Base):
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (UniqueConstraint("email", name=USER_EMAIL_UNIQUE_CONSTRAINT),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(255))
