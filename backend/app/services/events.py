@@ -25,6 +25,12 @@ def _violated_constraint(error: IntegrityError) -> str | None:
     return getattr(diag, "constraint_name", None)
 
 
+def _ensure_valid_category(category: str) -> None:
+    if category not in set(EventCategory):
+        allowed = ", ".join(EventCategory)
+        raise InvalidCategoryError(f"Category {category!r} is not one of: {allowed}.")
+
+
 def _commit_rejecting_duplicate_code(session: Session, code: str) -> None:
     """Commit; on failure roll back, turning a duplicate code into DuplicateEventCodeError."""
     try:
@@ -47,9 +53,7 @@ def create_event(
     ticket_price: Decimal,
     seats_available: int,
 ) -> Event:
-    if category not in set(EventCategory):
-        allowed = ", ".join(EventCategory)
-        raise InvalidCategoryError(f"Category {category!r} is not one of: {allowed}.")
+    _ensure_valid_category(category)
     event = Event(
         code=code,
         name=name,
@@ -78,9 +82,7 @@ def update_event(
     event = session.get(Event, event_id)
     if event is None:
         raise EventNotFoundError(f"Event {event_id} does not exist.")
-    if category not in set(EventCategory):
-        allowed = ", ".join(EventCategory)
-        raise InvalidCategoryError(f"Category {category!r} is not one of: {allowed}.")
+    _ensure_valid_category(category)
     event.code = code
     event.name = name
     event.venue = venue
