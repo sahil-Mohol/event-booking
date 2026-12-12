@@ -93,3 +93,4 @@ def test_update_event_saves_the_new_field_values(db_session):
     assert stored.category == "theatre"
     assert stored.starts_at == datetime(2027, 6, 1, 18, 0, tzinfo=UTC)
     assert stored.ticket_price == Decimal("750.50")
+    assert stored.seats_available == 100

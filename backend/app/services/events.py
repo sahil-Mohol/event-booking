@@ -59,4 +59,12 @@ def update_event(
     starts_at: datetime,
     ticket_price: Decimal,
 ) -> Event:
-    raise NotImplementedError
+    event = session.get(Event, event_id)
+    event.code = code
+    event.name = name
+    event.venue = venue
+    event.category = category
+    event.starts_at = starts_at
+    event.ticket_price = ticket_price
+    session.commit()
+    return event
