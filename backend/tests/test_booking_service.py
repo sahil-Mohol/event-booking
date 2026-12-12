@@ -1,10 +1,12 @@
+import re
 from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import func, select
 
 from app.models import Booking, Event, User
-from app.services.bookings import book_tickets
+from app.services.bookings import InvalidTicketCountError, book_tickets
 from app.services.events import create_event
 from tests.factories import NOW, valid_event_fields
 
@@ -48,3 +50,18 @@ def test_book_tickets_stores_a_confirmed_booking_and_decreases_seats(db_session,
     assert stored.total_price == Decimal("1497.00")
     assert stored.booked_at == NOW
     assert stored.status == "confirmed"
+
+
+def booking_count(db_session):
+    return db_session.scalar(select(func.count()).select_from(Booking))
+
+
+@pytest.mark.parametrize("tickets", [0, -1, 2.5, True, "2"])
+def test_book_tickets_rejects_anything_but_a_whole_number_of_at_least_one(
+    db_session, user, event, tickets
+):
+    with pytest.raises(InvalidTicketCountError, match=re.escape(repr(tickets))):
+        book_tickets(db_session, user_id=user.id, event_id=event.id, tickets=tickets, now=NOW)
+
+    assert seats_left(db_session, event) == 100
+    assert booking_count(db_session) == 0
