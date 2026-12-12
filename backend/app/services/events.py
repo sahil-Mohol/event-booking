@@ -97,3 +97,7 @@ def update_event(
 def list_upcoming_events(session: Session, *, now: datetime) -> list[Event]:
     query = select(Event).where(Event.starts_at > now).order_by(Event.starts_at)
     return list(session.scalars(query))
+
+
+def delete_event(session: Session, event_id: int) -> None:
+    raise NotImplementedError

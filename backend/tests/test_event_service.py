@@ -12,6 +12,7 @@ from app.services.events import (
     EventNotFoundError,
     InvalidCategoryError,
     create_event,
+    delete_event,
     list_upcoming_events,
     update_event,
 )
@@ -188,3 +189,19 @@ def test_list_upcoming_events_includes_sold_out_events(db_session):
     upcoming = list_upcoming_events(db_session, now=NOW)
 
     assert [event.code for event in upcoming] == ["SOLD-OUT"]
+
+
+def test_delete_event_removes_only_that_event(db_session):
+    doomed = create_event(db_session, **valid_event_fields(code="DOOMED"))
+    kept = create_event(db_session, **valid_event_fields(code="KEPT"))
+
+    delete_event(db_session, doomed.id)
+
+    db_session.expire_all()
+    assert db_session.get(Event, doomed.id) is None
+    assert db_session.get(Event, kept.id) is not None
+
+
+def test_delete_event_that_does_not_exist_raises_not_found(db_session):
+    with pytest.raises(EventNotFoundError, match=str(MISSING_EVENT_ID)):
+        delete_event(db_session, MISSING_EVENT_ID)
