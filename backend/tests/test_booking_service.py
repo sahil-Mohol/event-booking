@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import Booking, Event, User
-from app.services.bookings import InvalidTicketCountError, book_tickets
+from app.services.bookings import InvalidTicketCountError, NotEnoughSeatsError, book_tickets
 from app.services.events import create_event
 from tests.factories import NOW, valid_event_fields
 
@@ -65,3 +65,25 @@ def test_book_tickets_rejects_anything_but_a_whole_number_of_at_least_one(
 
     assert seats_left(db_session, event) == 100
     assert booking_count(db_session) == 0
+
+
+@pytest.mark.parametrize(("seats_available", "tickets"), [(100, 101), (0, 1)])
+def test_book_tickets_rejects_more_tickets_than_seats_available(
+    db_session, user, seats_available, tickets
+):
+    event = create_event(
+        db_session,
+        **valid_event_fields(starts_at=NOW + timedelta(days=30), seats_available=seats_available),
+    )
+
+    with pytest.raises(NotEnoughSeatsError, match=str(tickets)):
+        book_tickets(db_session, user_id=user.id, event_id=event.id, tickets=tickets, now=NOW)
+
+    assert seats_left(db_session, event) == seats_available
+    assert booking_count(db_session) == 0
+
+
+def test_book_tickets_can_take_every_remaining_seat(db_session, user, event):
+    book_tickets(db_session, user_id=user.id, event_id=event.id, tickets=100, now=NOW)
+
+    assert seats_left(db_session, event) == 0
