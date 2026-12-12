@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -21,6 +21,10 @@ class InvalidCategoryError(Exception):
 
 
 class InvalidSeatCountError(Exception):
+    pass
+
+
+class InvalidSearchRangeError(Exception):
     pass
 
 
@@ -124,3 +128,18 @@ def add_seats(session: Session, event_id: int, seats: int) -> Event:
     event.seats_available = Event.seats_available + seats
     session.commit()
     return event
+
+
+def search_events(
+    session: Session,
+    *,
+    now: datetime,
+    name: str | None = None,
+    venue: str | None = None,
+    category: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    min_price: Decimal | None = None,
+    max_price: Decimal | None = None,
+) -> list[Event]:
+    raise NotImplementedError

@@ -1,5 +1,5 @@
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -11,11 +11,13 @@ from app.services.events import (
     DuplicateEventCodeError,
     EventNotFoundError,
     InvalidCategoryError,
+    InvalidSearchRangeError,
     InvalidSeatCountError,
     add_seats,
     create_event,
     delete_event,
     list_upcoming_events,
+    search_events,
     update_event,
 )
 
@@ -233,3 +235,108 @@ def test_add_seats_rejects_anything_but_a_whole_number_of_at_least_one(db_sessio
 def test_add_seats_to_an_event_that_does_not_exist_raises_not_found(db_session):
     with pytest.raises(EventNotFoundError, match=str(MISSING_EVENT_ID)):
         add_seats(db_session, MISSING_EVENT_ID, 10)
+
+
+@pytest.fixture
+def searchable_events(db_session):
+    """Four upcoming events (relative to NOW) plus one past event that must never match."""
+    for code, name, venue, category, starts_at, price in [
+        ("ROCK", "Rock Night", "Town Hall", "concert", datetime(2027, 1, 5, 20, 0), "500.00"),
+        ("MATCH", "Cup Final", "City Stadium", "sports", datetime(2027, 1, 10, 0, 0), "800.00"),
+        (
+            "JAZZ",
+            "Jazz Night",
+            "Riverside Arena",
+            "concert",
+            datetime(2027, 1, 10, 23, 59),
+            "300.00",
+        ),
+        (
+            "TALK",
+            "Tech Talk",
+            "Hall of Science",
+            "conference",
+            datetime(2027, 1, 20, 9, 0),
+            "300.00",
+        ),
+        (
+            "OLD-ROCK",
+            "Rock Classics",
+            "Town Hall",
+            "concert",
+            datetime(2026, 12, 31, 20, 0),
+            "500.00",
+        ),
+    ]:
+        create_event(
+            db_session,
+            **valid_event_fields(
+                code=code,
+                name=name,
+                venue=venue,
+                category=category,
+                starts_at=starts_at.replace(tzinfo=UTC),
+                ticket_price=Decimal(price),
+            ),
+        )
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected_codes"),
+    [
+        pytest.param({}, ["ROCK", "MATCH", "JAZZ", "TALK"], id="no-filters-upcoming-soonest-first"),
+        pytest.param({"name": "rOcK"}, ["ROCK"], id="name-partial-case-insensitive"),
+        pytest.param({"venue": "HALL"}, ["ROCK", "TALK"], id="venue-partial-case-insensitive"),
+        pytest.param({"category": "concert"}, ["ROCK", "JAZZ"], id="category-exact"),
+        pytest.param(
+            {"date_from": date(2027, 1, 10)}, ["MATCH", "JAZZ", "TALK"], id="date-from-inclusive"
+        ),
+        pytest.param(
+            {"date_to": date(2027, 1, 10)}, ["ROCK", "MATCH", "JAZZ"], id="date-to-whole-day"
+        ),
+        pytest.param(
+            {"date_from": date(2027, 1, 10), "date_to": date(2027, 1, 10)},
+            ["MATCH", "JAZZ"],
+            id="single-day",
+        ),
+        pytest.param({"min_price": Decimal("500.00")}, ["ROCK", "MATCH"], id="min-price-inclusive"),
+        pytest.param({"max_price": Decimal("300.00")}, ["JAZZ", "TALK"], id="max-price-inclusive"),
+        pytest.param(
+            {"name": "night", "max_price": Decimal("300.00")},
+            ["JAZZ"],
+            id="filters-combine-with-and",
+        ),
+    ],
+)
+def test_search_events_filters_upcoming_events(
+    db_session, searchable_events, filters, expected_codes
+):
+    results = search_events(db_session, now=NOW, **filters)
+
+    assert [event.code for event in results] == expected_codes
+
+
+@pytest.mark.parametrize("category", ["music", "conc"])
+def test_search_events_with_unknown_category_raises_invalid_category(db_session, category):
+    with pytest.raises(InvalidCategoryError, match=re.escape(repr(category))):
+        search_events(db_session, now=NOW, category=category)
+
+
+@pytest.mark.parametrize(
+    ("filters", "message"),
+    [
+        pytest.param(
+            {"min_price": Decimal("500.00"), "max_price": Decimal("300.00")},
+            "min_price",
+            id="price",
+        ),
+        pytest.param(
+            {"date_from": date(2027, 1, 20), "date_to": date(2027, 1, 10)},
+            "date_from",
+            id="date",
+        ),
+    ],
+)
+def test_search_events_with_inverted_range_raises_invalid_range(db_session, filters, message):
+    with pytest.raises(InvalidSearchRangeError, match=message):
+        search_events(db_session, now=NOW, **filters)
