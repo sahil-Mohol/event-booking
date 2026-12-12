@@ -23,11 +23,18 @@ def book_tickets(
             f"Tickets must be a whole number of at least 1, got {tickets!r}."
         )
     event = session.get(Event, event_id)
-    session.execute(
+    # One conditional UPDATE: the check and the decrement happen atomically in the
+    # database, so two concurrent bookings can never take the same seats.
+    result = session.execute(
         update(Event)
-        .where(Event.id == event_id)
+        .where(Event.id == event_id, Event.seats_available >= tickets)
         .values(seats_available=Event.seats_available - tickets)
     )
+    if result.rowcount == 0:
+        session.rollback()
+        raise NotEnoughSeatsError(
+            f"Cannot book {tickets} tickets: only {event.seats_available} seats available."
+        )
     booking = Booking(
         user_id=user_id,
         event_id=event_id,
