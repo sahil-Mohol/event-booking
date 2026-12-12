@@ -20,6 +20,10 @@ class InvalidCategoryError(Exception):
     pass
 
 
+class InvalidSeatCountError(Exception):
+    pass
+
+
 def _violated_constraint(error: IntegrityError) -> str | None:
     """Name of the constraint Postgres reported, if the driver exposes it."""
     diag = getattr(error.orig, "diag", None)
@@ -108,3 +112,7 @@ def delete_event(session: Session, event_id: int) -> None:
     event = _get_event_or_raise(session, event_id)
     session.delete(event)
     session.commit()
+
+
+def add_seats(session: Session, event_id: int, seats: int) -> Event:
+    raise NotImplementedError

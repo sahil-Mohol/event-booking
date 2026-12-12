@@ -11,6 +11,8 @@ from app.services.events import (
     DuplicateEventCodeError,
     EventNotFoundError,
     InvalidCategoryError,
+    InvalidSeatCountError,
+    add_seats,
     create_event,
     delete_event,
     list_upcoming_events,
@@ -205,3 +207,29 @@ def test_delete_event_removes_only_that_event(db_session):
 def test_delete_event_that_does_not_exist_raises_not_found(db_session):
     with pytest.raises(EventNotFoundError, match=str(MISSING_EVENT_ID)):
         delete_event(db_session, MISSING_EVENT_ID)
+
+
+@pytest.mark.parametrize(("seats", "expected_total"), [(1, 101), (25, 125)])
+def test_add_seats_increases_seats_available(db_session, seats, expected_total):
+    event = create_event(db_session, **valid_event_fields(seats_available=100))
+
+    add_seats(db_session, event.id, seats)
+
+    db_session.expire_all()
+    assert db_session.get(Event, event.id).seats_available == expected_total
+
+
+@pytest.mark.parametrize("seats", [0, -5, 2.5])
+def test_add_seats_rejects_anything_but_a_whole_number_of_at_least_one(db_session, seats):
+    event = create_event(db_session, **valid_event_fields(seats_available=100))
+
+    with pytest.raises(InvalidSeatCountError, match=re.escape(repr(seats))):
+        add_seats(db_session, event.id, seats)
+
+    db_session.expire_all()
+    assert db_session.get(Event, event.id).seats_available == 100
+
+
+def test_add_seats_to_an_event_that_does_not_exist_raises_not_found(db_session):
+    with pytest.raises(EventNotFoundError, match=str(MISSING_EVENT_ID)):
+        add_seats(db_session, MISSING_EVENT_ID, 10)
