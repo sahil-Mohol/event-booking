@@ -1,5 +1,5 @@
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -12,10 +12,12 @@ from app.services.events import (
     EventNotFoundError,
     InvalidCategoryError,
     create_event,
+    list_upcoming_events,
     update_event,
 )
 
 MISSING_EVENT_ID = 999_999
+NOW = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
 
 
 def valid_event_fields(**overrides):
@@ -160,3 +162,29 @@ def test_update_event_with_unknown_category_raises_invalid_category(db_session, 
 
     db_session.expire_all()
     assert db_session.get(Event, event.id).category == "concert"
+
+
+def test_list_upcoming_events_returns_only_events_after_now_soonest_first(db_session):
+    for code, starts_at in [
+        ("FAR", NOW + timedelta(days=30)),
+        ("PAST", NOW - timedelta(days=1)),
+        ("NOW", NOW),
+        ("SOON", NOW + timedelta(seconds=1)),
+        ("NEXT-WEEK", NOW + timedelta(days=7)),
+    ]:
+        create_event(db_session, **valid_event_fields(code=code, starts_at=starts_at))
+
+    upcoming = list_upcoming_events(db_session, now=NOW)
+
+    assert [event.code for event in upcoming] == ["SOON", "NEXT-WEEK", "FAR"]
+
+
+def test_list_upcoming_events_includes_sold_out_events(db_session):
+    create_event(
+        db_session,
+        **valid_event_fields(code="SOLD-OUT", starts_at=NOW + timedelta(days=1), seats_available=0),
+    )
+
+    upcoming = list_upcoming_events(db_session, now=NOW)
+
+    assert [event.code for event in upcoming] == ["SOLD-OUT"]

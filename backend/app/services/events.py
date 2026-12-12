@@ -91,3 +91,7 @@ def update_event(
     event.ticket_price = ticket_price
     _commit_rejecting_duplicate_code(session, code)
     return event
+
+
+def list_upcoming_events(session: Session, *, now: datetime) -> list[Event]:
+    raise NotImplementedError
