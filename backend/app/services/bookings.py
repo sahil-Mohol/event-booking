@@ -23,6 +23,11 @@ class BookingNotOwnedError(Exception):
     pass
 
 
+def _ensure_not_started(event: Event, now: datetime) -> None:
+    if event.starts_at <= now:
+        raise EventAlreadyStartedError(f"Event {event.id} has already started.")
+
+
 def book_tickets(
     session: Session, *, user_id: int, event_id: int, tickets: int, now: datetime
 ) -> Booking:
@@ -31,8 +36,7 @@ def book_tickets(
             f"Tickets must be a whole number of at least 1, got {tickets!r}."
         )
     event = session.get(Event, event_id)
-    if event.starts_at <= now:
-        raise EventAlreadyStartedError(f"Event {event_id} has already started.")
+    _ensure_not_started(event, now)
     # One conditional UPDATE: the check and the decrement happen atomically in the
     # database, so two concurrent bookings can never take the same seats.
     result = session.execute(
@@ -63,8 +67,7 @@ def cancel_booking(session: Session, *, booking_id: int, user_id: int, now: date
     if booking.user_id != user_id:
         raise BookingNotOwnedError(f"Booking {booking_id} belongs to another user.")
     event = session.get(Event, booking.event_id)
-    if event.starts_at <= now:
-        raise EventAlreadyStartedError(f"Event {event.id} has already started.")
+    _ensure_not_started(event, now)
     booking.status = BookingStatus.CANCELLED
     session.execute(
         update(Event)
