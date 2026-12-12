@@ -6,7 +6,14 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.models import Event
-from app.services.events import DuplicateEventCodeError, create_event, update_event
+from app.services.events import (
+    DuplicateEventCodeError,
+    EventNotFoundError,
+    create_event,
+    update_event,
+)
+
+MISSING_EVENT_ID = 999_999
 
 
 def valid_event_fields(**overrides):
@@ -117,3 +124,10 @@ def test_update_event_to_another_events_code_raises_duplicate_code_error(db_sess
 
     db_session.expire_all()  # force the next read to come from the database
     assert db_session.get(Event, other.id).code == "EVT-002"
+
+
+def test_update_event_that_does_not_exist_raises_not_found(db_session):
+    with pytest.raises(EventNotFoundError, match=str(MISSING_EVENT_ID)):
+        update_event(db_session, MISSING_EVENT_ID, **editable_event_fields())
+
+    assert db_session.scalar(select(func.count()).select_from(Event)) == 0

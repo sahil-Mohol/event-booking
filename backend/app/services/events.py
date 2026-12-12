@@ -11,6 +11,10 @@ class DuplicateEventCodeError(Exception):
     pass
 
 
+class EventNotFoundError(Exception):
+    pass
+
+
 def _violated_constraint(error: IntegrityError) -> str | None:
     """Name of the constraint Postgres reported, if the driver exposes it."""
     diag = getattr(error.orig, "diag", None)
