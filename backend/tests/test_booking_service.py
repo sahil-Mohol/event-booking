@@ -133,3 +133,18 @@ def test_cancel_booking_by_another_user_is_refused(db_session, event, booking):
 
     assert seats_left(db_session, event) == 97
     assert db_session.get(Booking, booking.id).status == "confirmed"
+
+
+@pytest.mark.parametrize(
+    "after_start", [timedelta(0), timedelta(days=1)], ids=["at-start", "after-start"]
+)
+def test_cancel_booking_once_the_event_has_started_is_refused(
+    db_session, user, event, booking, after_start
+):
+    with pytest.raises(EventAlreadyStartedError, match=str(event.id)):
+        cancel_booking(
+            db_session, booking_id=booking.id, user_id=user.id, now=event.starts_at + after_start
+        )
+
+    assert seats_left(db_session, event) == 97
+    assert db_session.get(Booking, booking.id).status == "confirmed"
