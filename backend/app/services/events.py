@@ -109,7 +109,7 @@ def delete_event(session: Session, event_id: int) -> None:
 
 
 def add_seats(session: Session, event_id: int, seats: int) -> Event:
-    if not isinstance(seats, int) or seats < 1:
+    if isinstance(seats, bool) or not isinstance(seats, int) or seats < 1:
         raise InvalidSeatCountError(
             f"Seats to add must be a whole number of at least 1, got {seats!r}."
         )
