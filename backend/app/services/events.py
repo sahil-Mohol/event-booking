@@ -69,6 +69,8 @@ def update_event(
     ticket_price: Decimal,
 ) -> Event:
     event = session.get(Event, event_id)
+    if event is None:
+        raise EventNotFoundError(f"Event {event_id} does not exist.")
     event.code = code
     event.name = name
     event.venue = venue
