@@ -23,6 +23,10 @@ class BookingNotOwnedError(Exception):
     pass
 
 
+class BookingAlreadyCancelledError(Exception):
+    pass
+
+
 def _ensure_not_started(event: Event, now: datetime) -> None:
     if event.starts_at <= now:
         raise EventAlreadyStartedError(f"Event {event.id} has already started.")

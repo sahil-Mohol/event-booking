@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from app.models import Booking, Event, User
 from app.services.bookings import (
+    BookingAlreadyCancelledError,
     BookingNotOwnedError,
     EventAlreadyStartedError,
     InvalidTicketCountError,
@@ -148,3 +149,15 @@ def test_cancel_booking_once_the_event_has_started_is_refused(
 
     assert seats_left(db_session, event) == 97
     assert db_session.get(Booking, booking.id).status == "confirmed"
+
+
+def test_cancel_booking_twice_is_refused_and_returns_seats_only_once(
+    db_session, user, event, booking
+):
+    cancel_booking(db_session, booking_id=booking.id, user_id=user.id, now=NOW)
+
+    with pytest.raises(BookingAlreadyCancelledError, match=str(booking.id)):
+        cancel_booking(db_session, booking_id=booking.id, user_id=user.id, now=NOW)
+
+    assert seats_left(db_session, event) == 100
+    assert db_session.get(Booking, booking.id).status == "cancelled"
