@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.models import Event
-from app.services.events import DuplicateEventCodeError, create_event
+from app.services.events import DuplicateEventCodeError, create_event, update_event
 
 
 def valid_event_fields(**overrides):
@@ -67,3 +67,29 @@ def test_create_event_reraises_other_integrity_errors_unchanged(db_session):
 
     assert not isinstance(raised.value, DuplicateEventCodeError)
     assert db_session.scalar(select(func.count()).select_from(Event)) == 0
+
+
+def test_update_event_saves_the_new_field_values(db_session):
+    event = create_event(db_session, **valid_event_fields())
+
+    update_event(
+        db_session,
+        event.id,
+        code="EVT-002",
+        name="Jazz Evening",
+        venue="Riverside Arena",
+        category="theatre",
+        starts_at=datetime(2027, 6, 1, 18, 0, tzinfo=UTC),
+        ticket_price=Decimal("750.50"),
+    )
+
+    db_session.expire_all()  # force the next read to come from the database
+    stored = db_session.get(Event, event.id)
+
+    assert stored is not None
+    assert stored.code == "EVT-002"
+    assert stored.name == "Jazz Evening"
+    assert stored.venue == "Riverside Arena"
+    assert stored.category == "theatre"
+    assert stored.starts_at == datetime(2027, 6, 1, 18, 0, tzinfo=UTC)
+    assert stored.ticket_price == Decimal("750.50")

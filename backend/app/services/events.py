@@ -46,3 +46,17 @@ def create_event(
             raise DuplicateEventCodeError(f"Event code {code!r} already exists.") from error
         raise
     return event
+
+
+def update_event(
+    session: Session,
+    event_id: int,
+    *,
+    code: str,
+    name: str,
+    venue: str,
+    category: str,
+    starts_at: datetime,
+    ticket_price: Decimal,
+) -> Event:
+    raise NotImplementedError
