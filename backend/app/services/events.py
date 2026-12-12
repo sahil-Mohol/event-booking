@@ -29,6 +29,10 @@ class InvalidSearchRangeError(Exception):
     pass
 
 
+class EventHasBookingsError(Exception):
+    pass
+
+
 def _get_event_or_raise(session: Session, event_id: int) -> Event:
     event = session.get(Event, event_id)
     if event is None:

@@ -15,7 +15,7 @@ from app.services.bookings import (
     book_tickets,
     cancel_booking,
 )
-from app.services.events import create_event
+from app.services.events import EventHasBookingsError, create_event, delete_event
 from tests.factories import NOW, valid_event_fields
 
 
@@ -161,3 +161,16 @@ def test_cancel_booking_twice_is_refused_and_returns_seats_only_once(
 
     assert seats_left(db_session, event) == 100
     assert db_session.get(Booking, booking.id).status == "cancelled"
+
+
+@pytest.mark.parametrize("cancel_first", [False, True], ids=["confirmed", "cancelled"])
+def test_delete_event_with_any_booking_is_refused(db_session, user, event, booking, cancel_first):
+    if cancel_first:
+        cancel_booking(db_session, booking_id=booking.id, user_id=user.id, now=NOW)
+
+    with pytest.raises(EventHasBookingsError, match=str(event.id)):
+        delete_event(db_session, event.id)
+
+    db_session.expire_all()
+    assert db_session.get(Event, event.id) is not None
+    assert db_session.get(Booking, booking.id) is not None
