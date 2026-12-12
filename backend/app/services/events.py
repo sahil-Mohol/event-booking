@@ -17,6 +17,17 @@ def _violated_constraint(error: IntegrityError) -> str | None:
     return getattr(diag, "constraint_name", None)
 
 
+def _commit_rejecting_duplicate_code(session: Session, code: str) -> None:
+    """Commit; on failure roll back, turning a duplicate code into DuplicateEventCodeError."""
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        if _violated_constraint(error) == EVENT_CODE_UNIQUE_CONSTRAINT:
+            raise DuplicateEventCodeError(f"Event code {code!r} already exists.") from error
+        raise
+
+
 def create_event(
     session: Session,
     *,
@@ -38,13 +49,7 @@ def create_event(
         seats_available=seats_available,
     )
     session.add(event)
-    try:
-        session.commit()
-    except IntegrityError as error:
-        session.rollback()
-        if _violated_constraint(error) == EVENT_CODE_UNIQUE_CONSTRAINT:
-            raise DuplicateEventCodeError(f"Event code {code!r} already exists.") from error
-        raise
+    _commit_rejecting_duplicate_code(session, code)
     return event
 
 
@@ -66,11 +71,5 @@ def update_event(
     event.category = category
     event.starts_at = starts_at
     event.ticket_price = ticket_price
-    try:
-        session.commit()
-    except IntegrityError as error:
-        session.rollback()
-        if _violated_constraint(error) == EVENT_CODE_UNIQUE_CONSTRAINT:
-            raise DuplicateEventCodeError(f"Event code {code!r} already exists.") from error
-        raise
+    _commit_rejecting_duplicate_code(session, code)
     return event
