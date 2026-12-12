@@ -19,6 +19,10 @@ class EventAlreadyStartedError(Exception):
     pass
 
 
+class BookingNotOwnedError(Exception):
+    pass
+
+
 def book_tickets(
     session: Session, *, user_id: int, event_id: int, tickets: int, now: datetime
 ) -> Booking:
