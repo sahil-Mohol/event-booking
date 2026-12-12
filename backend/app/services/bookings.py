@@ -52,3 +52,7 @@ def book_tickets(
     session.add(booking)
     session.commit()
     return booking
+
+
+def cancel_booking(session: Session, *, booking_id: int, user_id: int, now: datetime) -> Booking:
+    raise NotImplementedError

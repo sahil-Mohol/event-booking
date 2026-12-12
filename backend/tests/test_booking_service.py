@@ -11,6 +11,7 @@ from app.services.bookings import (
     InvalidTicketCountError,
     NotEnoughSeatsError,
     book_tickets,
+    cancel_booking,
 )
 from app.services.events import create_event
 from tests.factories import NOW, valid_event_fields
@@ -105,3 +106,17 @@ def test_book_tickets_rejects_an_event_that_has_already_started(db_session, user
 
     assert seats_left(db_session, event) == 100
     assert booking_count(db_session) == 0
+
+
+@pytest.fixture
+def booking(db_session, user, event):
+    return book_tickets(db_session, user_id=user.id, event_id=event.id, tickets=3, now=NOW)
+
+
+def test_cancel_booking_marks_it_cancelled_and_returns_its_seats(db_session, user, event, booking):
+    assert seats_left(db_session, event) == 97
+
+    cancel_booking(db_session, booking_id=booking.id, user_id=user.id, now=NOW)
+
+    assert seats_left(db_session, event) == 100
+    assert db_session.get(Booking, booking.id).status == "cancelled"
