@@ -204,7 +204,7 @@ def test_add_seats_increases_seats_available(db_session, seats, expected_total):
     assert db_session.get(Event, event.id).seats_available == expected_total
 
 
-@pytest.mark.parametrize("seats", [0, -5, 2.5])
+@pytest.mark.parametrize("seats", [0, -5, 2.5, True, "2"])
 def test_add_seats_rejects_anything_but_a_whole_number_of_at_least_one(db_session, seats):
     event = create_event(db_session, **valid_event_fields(seats_available=100))
 
