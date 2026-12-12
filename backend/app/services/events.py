@@ -2,9 +2,9 @@ from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.db import commit_translating_violation
 from app.models import EVENT_CODE_UNIQUE_CONSTRAINT, Event, EventCategory
 
 
@@ -28,12 +28,6 @@ class InvalidSearchRangeError(Exception):
     pass
 
 
-def _violated_constraint(error: IntegrityError) -> str | None:
-    """Name of the constraint Postgres reported, if the driver exposes it."""
-    diag = getattr(error.orig, "diag", None)
-    return getattr(diag, "constraint_name", None)
-
-
 def _get_event_or_raise(session: Session, event_id: int) -> Event:
     event = session.get(Event, event_id)
     if event is None:
@@ -48,14 +42,11 @@ def _ensure_valid_category(category: str) -> None:
 
 
 def _commit_rejecting_duplicate_code(session: Session, code: str) -> None:
-    """Commit; on failure roll back, turning a duplicate code into DuplicateEventCodeError."""
-    try:
-        session.commit()
-    except IntegrityError as error:
-        session.rollback()
-        if _violated_constraint(error) == EVENT_CODE_UNIQUE_CONSTRAINT:
-            raise DuplicateEventCodeError(f"Event code {code!r} already exists.") from error
-        raise
+    commit_translating_violation(
+        session,
+        EVENT_CODE_UNIQUE_CONSTRAINT,
+        DuplicateEventCodeError(f"Event code {code!r} already exists."),
+    )
 
 
 def create_event(
