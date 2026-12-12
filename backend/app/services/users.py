@@ -6,6 +6,10 @@ from app.models import User
 _password_hasher = PasswordHasher()
 
 
+class DuplicateEmailError(Exception):
+    pass
+
+
 def register_user(session: Session, *, email: str, password: str) -> User:
     user = User(
         email=email.strip().lower(),
