@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 
 from sqlalchemy import DateTime, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
@@ -7,6 +8,13 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 EVENT_CODE_UNIQUE_CONSTRAINT = "uq_events_code"
+
+
+class EventCategory(StrEnum):
+    CONCERT = "concert"
+    CONFERENCE = "conference"
+    SPORTS = "sports"
+    THEATRE = "theatre"
 
 
 class Event(Base):

@@ -4,7 +4,7 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import EVENT_CODE_UNIQUE_CONSTRAINT, Event
+from app.models import EVENT_CODE_UNIQUE_CONSTRAINT, Event, EventCategory
 
 
 class DuplicateEventCodeError(Exception):
@@ -47,6 +47,9 @@ def create_event(
     ticket_price: Decimal,
     seats_available: int,
 ) -> Event:
+    if category not in set(EventCategory):
+        allowed = ", ".join(EventCategory)
+        raise InvalidCategoryError(f"Category {category!r} is not one of: {allowed}.")
     event = Event(
         code=code,
         name=name,
@@ -75,6 +78,9 @@ def update_event(
     event = session.get(Event, event_id)
     if event is None:
         raise EventNotFoundError(f"Event {event_id} does not exist.")
+    if category not in set(EventCategory):
+        allowed = ", ".join(EventCategory)
+        raise InvalidCategoryError(f"Category {category!r} is not one of: {allowed}.")
     event.code = code
     event.name = name
     event.venue = venue
