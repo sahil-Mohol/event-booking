@@ -1,8 +1,24 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import pytest
+from sqlalchemy import func, select
+
 from app.models import Event
-from app.services.events import create_event
+from app.services.events import DuplicateEventCodeError, create_event
+
+
+def valid_event_fields(**overrides):
+    fields = {
+        "code": "EVT-001",
+        "name": "Rock Night",
+        "venue": "Town Hall",
+        "category": "concert",
+        "starts_at": datetime(2027, 3, 14, 19, 30, tzinfo=UTC),
+        "ticket_price": Decimal("499.00"),
+        "seats_available": 100,
+    }
+    return fields | overrides
 
 
 def test_create_event_stores_all_fields_and_returns_it_with_an_id(db_session):
@@ -30,3 +46,15 @@ def test_create_event_stores_all_fields_and_returns_it_with_an_id(db_session):
     assert stored.starts_at == datetime(2027, 3, 14, 19, 30, tzinfo=UTC)
     assert stored.ticket_price == Decimal("499.00")
     assert stored.seats_available == 100
+
+
+def test_create_event_with_existing_code_raises_duplicate_code_error(db_session):
+    create_event(db_session, **valid_event_fields(code="EVT-001"))
+
+    with pytest.raises(DuplicateEventCodeError, match="EVT-001"):
+        create_event(db_session, **valid_event_fields(code="EVT-001", name="Another Show"))
+
+    events_with_code = db_session.scalar(
+        select(func.count()).select_from(Event).where(Event.code == "EVT-001")
+    )
+    assert events_with_code == 1

@@ -6,6 +6,10 @@ from sqlalchemy.orm import Session
 from app.models import Event
 
 
+class DuplicateEventCodeError(Exception):
+    pass
+
+
 def create_event(
     session: Session,
     *,
