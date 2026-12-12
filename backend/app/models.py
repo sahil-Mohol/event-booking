@@ -9,6 +9,7 @@ from app.db import Base
 
 EVENT_CODE_UNIQUE_CONSTRAINT = "uq_events_code"
 USER_EMAIL_UNIQUE_CONSTRAINT = "uq_users_email"
+BOOKING_EVENT_FOREIGN_KEY = "fk_bookings_event_id"
 
 
 class EventCategory(StrEnum):
@@ -52,7 +53,7 @@ class Booking(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"))
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", name=BOOKING_EVENT_FOREIGN_KEY))
     tickets: Mapped[int]
     total_price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     booked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

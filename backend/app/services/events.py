@@ -5,7 +5,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import commit_translating_violation
-from app.models import EVENT_CODE_UNIQUE_CONSTRAINT, Event, EventCategory
+from app.models import (
+    BOOKING_EVENT_FOREIGN_KEY,
+    EVENT_CODE_UNIQUE_CONSTRAINT,
+    Event,
+    EventCategory,
+)
 from app.validation import is_whole_number_at_least_one
 
 
@@ -110,7 +115,11 @@ def list_upcoming_events(session: Session, *, now: datetime) -> list[Event]:
 def delete_event(session: Session, event_id: int) -> None:
     event = _get_event_or_raise(session, event_id)
     session.delete(event)
-    session.commit()
+    commit_translating_violation(
+        session,
+        BOOKING_EVENT_FOREIGN_KEY,
+        EventHasBookingsError(f"Event {event_id} has bookings and cannot be deleted."),
+    )
 
 
 def add_seats(session: Session, event_id: int, seats: int) -> Event:
