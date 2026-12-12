@@ -22,6 +22,13 @@ def valid_event_fields(**overrides):
     return fields | overrides
 
 
+def editable_event_fields(**overrides):
+    """valid_event_fields minus seats_available, which update_event doesn't accept."""
+    fields = valid_event_fields(**overrides)
+    del fields["seats_available"]
+    return fields
+
+
 def test_create_event_stores_all_fields_and_returns_it_with_an_id(db_session):
     event = create_event(
         db_session,
@@ -94,3 +101,19 @@ def test_update_event_saves_the_new_field_values(db_session):
     assert stored.starts_at == datetime(2027, 6, 1, 18, 0, tzinfo=UTC)
     assert stored.ticket_price == Decimal("750.50")
     assert stored.seats_available == 100
+
+
+def test_update_event_to_another_events_code_raises_duplicate_code_error(db_session):
+    create_event(db_session, **valid_event_fields(code="EVT-001"))
+    other = create_event(db_session, **valid_event_fields(code="EVT-002"))
+
+    with pytest.raises(DuplicateEventCodeError, match="EVT-001"):
+        update_event(db_session, other.id, **editable_event_fields(code="EVT-001"))
+
+    events_with_code = db_session.scalar(
+        select(func.count()).select_from(Event).where(Event.code == "EVT-001")
+    )
+    assert events_with_code == 1
+
+    db_session.expire_all()  # force the next read to come from the database
+    assert db_session.get(Event, other.id).code == "EVT-002"
