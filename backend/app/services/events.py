@@ -66,5 +66,11 @@ def update_event(
     event.category = category
     event.starts_at = starts_at
     event.ticket_price = ticket_price
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        if _violated_constraint(error) == EVENT_CODE_UNIQUE_CONSTRAINT:
+            raise DuplicateEventCodeError(f"Event code {code!r} already exists.") from error
+        raise
     return event
