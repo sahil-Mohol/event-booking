@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from app.models import Event
 from app.services.events import DuplicateEventCodeError, create_event
@@ -58,3 +59,11 @@ def test_create_event_with_existing_code_raises_duplicate_code_error(db_session)
         select(func.count()).select_from(Event).where(Event.code == "EVT-001")
     )
     assert events_with_code == 1
+
+
+def test_create_event_reraises_other_integrity_errors_unchanged(db_session):
+    with pytest.raises(IntegrityError) as raised:
+        create_event(db_session, **valid_event_fields(name=None))
+
+    assert not isinstance(raised.value, DuplicateEventCodeError)
+    assert db_session.scalar(select(func.count()).select_from(Event)) == 0
