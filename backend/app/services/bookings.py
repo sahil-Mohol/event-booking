@@ -4,6 +4,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.models import Booking, BookingStatus, Event
+from app.validation import is_whole_number_at_least_one
 
 
 class InvalidTicketCountError(Exception):
@@ -13,8 +14,7 @@ class InvalidTicketCountError(Exception):
 def book_tickets(
     session: Session, *, user_id: int, event_id: int, tickets: int, now: datetime
 ) -> Booking:
-    # bool is a subclass of int in Python, so True would otherwise pass as 1.
-    if isinstance(tickets, bool) or not isinstance(tickets, int) or tickets < 1:
+    if not is_whole_number_at_least_one(tickets):
         raise InvalidTicketCountError(
             f"Tickets must be a whole number of at least 1, got {tickets!r}."
         )

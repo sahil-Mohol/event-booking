@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.db import commit_translating_violation
 from app.models import EVENT_CODE_UNIQUE_CONSTRAINT, Event, EventCategory
+from app.validation import is_whole_number_at_least_one
 
 
 class DuplicateEventCodeError(Exception):
@@ -109,7 +110,7 @@ def delete_event(session: Session, event_id: int) -> None:
 
 
 def add_seats(session: Session, event_id: int, seats: int) -> Event:
-    if isinstance(seats, bool) or not isinstance(seats, int) or seats < 1:
+    if not is_whole_number_at_least_one(seats):
         raise InvalidSeatCountError(
             f"Seats to add must be a whole number of at least 1, got {seats!r}."
         )
