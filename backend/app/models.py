@@ -1,14 +1,17 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, Numeric, String
+from sqlalchemy import DateTime, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
 
+EVENT_CODE_UNIQUE_CONSTRAINT = "uq_events_code"
+
 
 class Event(Base):
     __tablename__ = "events"
+    __table_args__ = (UniqueConstraint("code", name=EVENT_CODE_UNIQUE_CONSTRAINT),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(50))

@@ -1,13 +1,20 @@
 from datetime import datetime
 from decimal import Decimal
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Event
+from app.models import EVENT_CODE_UNIQUE_CONSTRAINT, Event
 
 
 class DuplicateEventCodeError(Exception):
     pass
+
+
+def _violated_constraint(error: IntegrityError) -> str | None:
+    """Name of the constraint Postgres reported, if the driver exposes it."""
+    diag = getattr(error.orig, "diag", None)
+    return getattr(diag, "constraint_name", None)
 
 
 def create_event(
@@ -31,5 +38,11 @@ def create_event(
         seats_available=seats_available,
     )
     session.add(event)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        if _violated_constraint(error) == EVENT_CODE_UNIQUE_CONSTRAINT:
+            raise DuplicateEventCodeError(f"Event code {code!r} already exists.") from error
+        raise
     return event
