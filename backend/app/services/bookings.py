@@ -27,6 +27,8 @@ def book_tickets(
             f"Tickets must be a whole number of at least 1, got {tickets!r}."
         )
     event = session.get(Event, event_id)
+    if event.starts_at <= now:
+        raise EventAlreadyStartedError(f"Event {event_id} has already started.")
     # One conditional UPDATE: the check and the decrement happen atomically in the
     # database, so two concurrent bookings can never take the same seats.
     result = session.execute(
