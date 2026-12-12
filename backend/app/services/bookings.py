@@ -62,6 +62,9 @@ def cancel_booking(session: Session, *, booking_id: int, user_id: int, now: date
     booking = session.get(Booking, booking_id)
     if booking.user_id != user_id:
         raise BookingNotOwnedError(f"Booking {booking_id} belongs to another user.")
+    event = session.get(Event, booking.event_id)
+    if event.starts_at <= now:
+        raise EventAlreadyStartedError(f"Event {event.id} has already started.")
     booking.status = BookingStatus.CANCELLED
     session.execute(
         update(Event)
