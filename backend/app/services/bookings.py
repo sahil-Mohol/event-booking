@@ -55,4 +55,12 @@ def book_tickets(
 
 
 def cancel_booking(session: Session, *, booking_id: int, user_id: int, now: datetime) -> Booking:
-    raise NotImplementedError
+    booking = session.get(Booking, booking_id)
+    booking.status = BookingStatus.CANCELLED
+    session.execute(
+        update(Event)
+        .where(Event.id == booking.event_id)
+        .values(seats_available=Event.seats_available + booking.tickets)
+    )
+    session.commit()
+    return booking
