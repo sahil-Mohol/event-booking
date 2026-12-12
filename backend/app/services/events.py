@@ -26,6 +26,13 @@ def _violated_constraint(error: IntegrityError) -> str | None:
     return getattr(diag, "constraint_name", None)
 
 
+def _get_event_or_raise(session: Session, event_id: int) -> Event:
+    event = session.get(Event, event_id)
+    if event is None:
+        raise EventNotFoundError(f"Event {event_id} does not exist.")
+    return event
+
+
 def _ensure_valid_category(category: str) -> None:
     if category not in set(EventCategory):
         allowed = ", ".join(EventCategory)
@@ -80,9 +87,7 @@ def update_event(
     starts_at: datetime,
     ticket_price: Decimal,
 ) -> Event:
-    event = session.get(Event, event_id)
-    if event is None:
-        raise EventNotFoundError(f"Event {event_id} does not exist.")
+    event = _get_event_or_raise(session, event_id)
     _ensure_valid_category(category)
     event.code = code
     event.name = name
@@ -100,8 +105,6 @@ def list_upcoming_events(session: Session, *, now: datetime) -> list[Event]:
 
 
 def delete_event(session: Session, event_id: int) -> None:
-    event = session.get(Event, event_id)
-    if event is None:
-        raise EventNotFoundError(f"Event {event_id} does not exist.")
+    event = _get_event_or_raise(session, event_id)
     session.delete(event)
     session.commit()
