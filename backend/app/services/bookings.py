@@ -72,7 +72,16 @@ def cancel_booking(session: Session, *, booking_id: int, user_id: int, now: date
         raise BookingNotOwnedError(f"Booking {booking_id} belongs to another user.")
     event = session.get(Event, booking.event_id)
     _ensure_not_started(event, now)
-    booking.status = BookingStatus.CANCELLED
+    # Conditional UPDATE: only a still-confirmed booking flips, so two concurrent
+    # cancels can't both return the seats.
+    result = session.execute(
+        update(Booking)
+        .where(Booking.id == booking_id, Booking.status == BookingStatus.CONFIRMED)
+        .values(status=BookingStatus.CANCELLED)
+    )
+    if result.rowcount == 0:
+        session.rollback()
+        raise BookingAlreadyCancelledError(f"Booking {booking_id} is already cancelled.")
     session.execute(
         update(Event)
         .where(Event.id == booking.event_id)
