@@ -1,13 +1,9 @@
 import jwt
 import pytest
-from argon2 import PasswordHasher
 
 from app.config import get_settings
 from app.models import User
-
-PASSWORD = "correct horse battery staple"
-# Hashed once per test run: Argon2 is deliberately slow.
-PASSWORD_HASH = PasswordHasher().hash(PASSWORD)
+from tests.factories import PASSWORD, PASSWORD_HASH
 
 
 def register(client, email="alice@example.com", password=PASSWORD):

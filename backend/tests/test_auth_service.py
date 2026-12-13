@@ -2,7 +2,6 @@ from datetime import timedelta
 
 import jwt
 import pytest
-from argon2 import PasswordHasher
 
 from app.config import get_settings
 from app.models import User
@@ -13,11 +12,7 @@ from app.services.auth import (
     create_access_token,
     user_id_from_token,
 )
-from tests.factories import NOW
-
-PASSWORD = "correct horse battery staple"
-# Hashed once per test run: Argon2 is deliberately slow.
-PASSWORD_HASH = PasswordHasher().hash(PASSWORD)
+from tests.factories import NOW, PASSWORD, PASSWORD_HASH
 
 
 @pytest.fixture

@@ -3,7 +3,12 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from argon2 import PasswordHasher
+
 MISSING_EVENT_ID = 999_999
+PASSWORD = "correct horse battery staple"
+# Hashed once per test run: Argon2 is deliberately slow.
+PASSWORD_HASH = PasswordHasher().hash(PASSWORD)
 NOW = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
 
 
