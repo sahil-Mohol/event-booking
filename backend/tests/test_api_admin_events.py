@@ -1,0 +1,73 @@
+import pytest
+from sqlalchemy import select
+
+from app.models import Event
+
+VALID_EVENT = {
+    "code": "EVT-001",
+    "name": "Rock Night",
+    "venue": "Town Hall",
+    "category": "concert",
+    "starts_at": "2027-03-14T19:30:00Z",
+    "ticket_price": "499.00",
+    "seats_available": 100,
+}
+
+
+def event_payload(**overrides):
+    return VALID_EVENT | overrides
+
+
+def test_admin_creates_an_event_and_gets_201(client, db_session, admin_headers):
+    response = client.post(
+        "/api/events", json=event_payload(code="  EVT-001 "), headers=admin_headers
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body == VALID_EVENT | {"id": body["id"]}
+    assert db_session.scalars(select(Event)).one().code == "EVT-001"
+
+
+def test_creating_an_event_as_a_regular_user_returns_403(client, user_headers):
+    response = client.post("/api/events", json=event_payload(), headers=user_headers)
+
+    assert response.status_code == 403
+
+
+def test_creating_an_event_without_a_token_returns_401(client):
+    assert client.post("/api/events", json=event_payload()).status_code == 401
+
+
+def test_creating_an_event_with_an_existing_code_returns_409(client, admin_headers):
+    client.post("/api/events", json=event_payload(), headers=admin_headers)
+
+    response = client.post("/api/events", json=event_payload(name="Another"), headers=admin_headers)
+
+    assert response.status_code == 409
+    assert "EVT-001" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param({"category": "music"}, id="unknown-category"),
+        pytest.param({"starts_at": "2027-03-14T19:30:00"}, id="naive-datetime"),
+        pytest.param({"ticket_price": "-1.00"}, id="negative-price"),
+        pytest.param({"ticket_price": "4.999"}, id="three-decimal-price"),
+        pytest.param({"seats_available": 0}, id="zero-seats"),
+        pytest.param({"seats_available": True}, id="seats-true"),
+        pytest.param({"seats_available": "2"}, id="seats-string"),
+        pytest.param({"seats_available": 2.0}, id="seats-float"),
+        pytest.param({"code": "   "}, id="blank-code"),
+        pytest.param({"name": ""}, id="empty-name"),
+        pytest.param({"venue": "x" * 201}, id="venue-too-long"),
+    ],
+)
+def test_creating_an_event_with_invalid_input_returns_422(
+    client, db_session, admin_headers, overrides
+):
+    response = client.post("/api/events", json=event_payload(**overrides), headers=admin_headers)
+
+    assert response.status_code == 422
+    assert db_session.scalars(select(Event)).first() is None
