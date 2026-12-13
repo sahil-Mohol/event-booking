@@ -1,7 +1,8 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 
 class RegisterRequest(BaseModel):
@@ -39,3 +40,20 @@ class EventResponse(BaseModel):
     starts_at: datetime
     ticket_price: Decimal
     seats_available: int
+
+
+# Strict: rejects true, "2" and 2.0, which plain int would coerce.
+PositiveWholeNumber = Annotated[int, Field(strict=True, ge=1)]
+Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Price = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
+
+
+class EventCreate(BaseModel):
+    code: Code
+    name: Text
+    venue: Text
+    category: str
+    starts_at: AwareDatetime
+    ticket_price: Price
+    seats_available: PositiveWholeNumber

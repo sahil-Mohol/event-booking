@@ -1,11 +1,16 @@
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, status
 
-from app.api.deps import CurrentUser, DbSession, Now
-from app.api.schemas import EventResponse
-from app.services.events import get_event_or_raise, list_upcoming_events, search_events
+from app.api.deps import AdminUser, CurrentUser, DbSession, Now
+from app.api.schemas import EventCreate, EventResponse
+from app.services.events import (
+    create_event,
+    get_event_or_raise,
+    list_upcoming_events,
+    search_events,
+)
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -44,3 +49,8 @@ def search(
 @router.get("/{event_id}", response_model=EventResponse)
 def get_event(event_id: int, _user: CurrentUser, session: DbSession):
     return get_event_or_raise(session, event_id)
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=EventResponse)
+def create(payload: EventCreate, _admin: AdminUser, session: DbSession):
+    return create_event(session, **payload.model_dump())

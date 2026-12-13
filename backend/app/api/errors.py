@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.services.auth import InvalidCredentialsError
 from app.services.events import (
+    DuplicateEventCodeError,
     EventNotFoundError,
     InvalidCategoryError,
     InvalidSearchRangeError,
@@ -15,6 +16,7 @@ DOMAIN_ERROR_STATUS: dict[type[Exception], int] = {
     InvalidCredentialsError: 401,
     EventNotFoundError: 404,
     DuplicateEmailError: 409,
+    DuplicateEventCodeError: 409,
     InvalidCategoryError: 422,
     InvalidSearchRangeError: 422,
 }
