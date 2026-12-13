@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from app.db import SessionLocal
+from app.db import SessionLocal, init_db
 from app.services.users import DuplicateEmailError, create_admin
 
 
@@ -24,4 +24,5 @@ def main(argv: list[str] | None = None, session_factory=SessionLocal) -> int:
 
 
 if __name__ == "__main__":
+    init_db()
     raise SystemExit(main())

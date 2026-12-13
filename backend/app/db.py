@@ -37,4 +37,7 @@ def commit_translating_violation(session: Session, constraint: str, error: Excep
 
 
 def init_db(bind=engine) -> None:
-    raise NotImplementedError
+    """Create any missing tables. The project uses create_all instead of migrations."""
+    import app.models  # noqa: F401  (registers every table on Base.metadata)
+
+    Base.metadata.create_all(bind)
