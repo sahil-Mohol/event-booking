@@ -151,3 +151,35 @@ def test_cancelling_twice_returns_409(client, db_session, user_headers, event, b
 
 def test_cancelling_without_a_token_returns_401(client, booking):
     assert cancel(client, booking.id, {}).status_code == 401
+
+
+def test_my_bookings_lists_only_mine_newest_first_including_cancelled(
+    client, db_session, regular_user, user_headers, event
+):
+    other = User(email="eve@example.com", password_hash=PASSWORD_HASH)
+    db_session.add(other)
+    db_session.commit()
+    older = book_tickets(db_session, user_id=regular_user.id, event_id=event.id, tickets=1, now=NOW)
+    book_tickets(db_session, user_id=other.id, event_id=event.id, tickets=1, now=NOW)
+    newer = book_tickets(
+        db_session,
+        user_id=regular_user.id,
+        event_id=event.id,
+        tickets=2,
+        now=NOW + timedelta(hours=1),
+    )
+    cancel(client, older.id, user_headers)
+
+    response = client.get("/api/bookings/me", headers=user_headers)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [(b["id"], b["status"]) for b in body] == [
+        (newer.id, "confirmed"),
+        (older.id, "cancelled"),
+    ]
+    assert body[0]["event"]["code"] == "EVT-001"
+
+
+def test_my_bookings_without_a_token_returns_401(client):
+    assert client.get("/api/bookings/me").status_code == 401
