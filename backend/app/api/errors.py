@@ -1,0 +1,19 @@
+"""One place that turns domain errors into HTTP responses."""
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.services.users import DuplicateEmailError
+
+DOMAIN_ERROR_STATUS: dict[type[Exception], int] = {
+    DuplicateEmailError: 409,
+}
+
+
+async def domain_error_handler(_request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=DOMAIN_ERROR_STATUS[type(error)])
+
+
+def register_domain_error_handlers(app: FastAPI) -> None:
+    for error_type in DOMAIN_ERROR_STATUS:
+        app.add_exception_handler(error_type, domain_error_handler)
