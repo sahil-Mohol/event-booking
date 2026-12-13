@@ -13,6 +13,8 @@ class Settings(BaseSettings):
 
     database_url: str
     test_database_url: str | None = None
+    jwt_secret: str
+    jwt_expire_minutes: int = 60
 
 
 @lru_cache

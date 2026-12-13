@@ -15,7 +15,7 @@ def _point_app_at_test_database() -> None:
 
     Runs before app.db is imported, because app.db builds its engine at import time.
     """
-    test_url = Settings().test_database_url
+    test_url = Settings(jwt_secret="unused").test_database_url
     if not test_url:
         pytest.exit("TEST_DATABASE_URL is not set (see .env.example).", returncode=2)
 
@@ -27,6 +27,8 @@ def _point_app_at_test_database() -> None:
         )
 
     os.environ["DATABASE_URL"] = test_url
+    # Tests sign tokens with a fixed secret of their own, never the real one in .env.
+    os.environ["JWT_SECRET"] = "test-only-jwt-secret-that-is-at-least-32-bytes-long"
     get_settings.cache_clear()
 
 
