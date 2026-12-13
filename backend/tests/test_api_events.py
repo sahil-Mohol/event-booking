@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 
@@ -57,3 +58,59 @@ def test_a_token_for_a_deleted_user_returns_401(client, db_session, regular_user
     db_session.commit()
 
     assert client.get("/api/events", headers=headers).status_code == 401
+
+
+@pytest.fixture
+def searchable(db_session):
+    for code, name, category, days, price in [
+        ("ROCK", "Rock Night", "concert", 5, "500.00"),
+        ("JAZZ", "Jazz Night", "concert", 10, "300.00"),
+        ("CUP", "Cup Final", "sports", 10, "800.00"),
+    ]:
+        create_event(
+            db_session,
+            **valid_event_fields(
+                code=code,
+                name=name,
+                category=category,
+                starts_at=NOW + timedelta(days=days),
+                ticket_price=Decimal(price),
+            ),
+        )
+
+
+def test_search_events_passes_every_filter_through(client, user_headers, searchable):
+    params = {
+        "name": "NIGHT",
+        "venue": "town",
+        "category": "concert",
+        "date_from": "2027-01-06",
+        "date_to": "2027-01-11",
+        "min_price": "100",
+        "max_price": "400",
+    }
+
+    response = client.get("/api/events/search", params=params, headers=user_headers)
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == ["JAZZ"]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        pytest.param({"category": "music"}, id="unknown-category"),
+        pytest.param({"min_price": "500", "max_price": "100"}, id="inverted-price-range"),
+        pytest.param({"date_from": "2027-02-01", "date_to": "2027-01-01"}, id="inverted-dates"),
+        pytest.param({"date_from": "next tuesday"}, id="not-a-date"),
+        pytest.param({"min_price": "cheap"}, id="not-a-price"),
+    ],
+)
+def test_search_events_with_invalid_filters_returns_422(client, user_headers, params):
+    response = client.get("/api/events/search", params=params, headers=user_headers)
+
+    assert response.status_code == 422
+
+
+def test_search_events_requires_a_login(client):
+    assert client.get("/api/events/search").status_code == 401
