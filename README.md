@@ -185,7 +185,19 @@ The backend tests run against a separate Postgres test database. Each test runs 
 ## My AI Usage
 
 ### Tools used
+- **Claude Code**: one session for the whole project, backend (FastAPI, tests, API) and frontend (React SPA).
 
 ### How I used them
+Claude Code wrote the tests and the implementation in strict red → green → refactor steps. I made it show me each failing test before any code, and each step is a separate commit with the AI co-author trailer.
+- I gave Claude Code the spec's business rules and endpoint list as text, and I made the design decisions where the spec was silent or the AI guessed. Examples:
+  - **`seats_available` as a stored counter**, not a "total seats minus booked" calculation, because the spec describes seats that booking decreases and cancel/add-seats increase.
+  - **Seats are not editable through `PUT /api/events/:id`**, so the count can only change through book, cancel and add-seats.
+  - **Event reads require a login**, because the spec lists them under "Events (Protected)". The AI first suggested making them public.
+  - **Deleting an event is refused if it has any booking**, including cancelled ones, so booking history the spec requires is never lost.
+- I reviewed diffs and test names before approving commits, ran the full test suite myself, and tested every feature by hand in the browser (admin and normal user).
 
 ### Reflection
+- **Speed:** AI let me build a tested backend (175 tests, 98% coverage) and a working frontend in about a day and a half. Writing this by hand would have taken me much longer.
+- **Where it was wrong:** without the spec, the AI filled gaps with reasonable but wrong guesses (a `total_seats` field, public event endpoints, an API list missing `GET /api/bookings/me`). It also wanted to combine a green step and a refactor into one commit. Checking every suggestion against the spec was the most important part of my job.
+- **What I learned:** per-test transaction rollback with savepoints for test isolation; why a database unique constraint beats "check first, then insert"; using conditional `UPDATE ... WHERE` statements so two simultaneous requests can't oversell seats or cancel twice; and checking that a test can actually fail (sabotage) when it passes immediately.
+- **What I'd do differently:** give the AI the full spec at the very start; answer the review questions as I go instead of saving them for later; and add a real concurrency test for double-booking.
