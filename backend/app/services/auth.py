@@ -43,4 +43,16 @@ def create_access_token(user_id: int, *, now: datetime) -> str:
 
 
 def user_id_from_token(token: str, *, now: datetime) -> int:
-    raise NotImplementedError
+    """User id from a valid token; expiry is checked against `now`, not the wall clock."""
+    try:
+        claims = jwt.decode(
+            token,
+            get_settings().jwt_secret,
+            algorithms=[JWT_ALGORITHM],
+            options={"verify_exp": False, "require": ["sub", "exp"]},
+        )
+        if claims["exp"] <= now.timestamp():
+            raise InvalidAccessTokenError("Token has expired.")
+        return int(claims["sub"])
+    except (jwt.InvalidTokenError, ValueError, TypeError) as error:
+        raise InvalidAccessTokenError("Invalid access token.") from error
