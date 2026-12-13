@@ -34,3 +34,7 @@ def commit_translating_violation(session: Session, constraint: str, error: Excep
         if getattr(diag, "constraint_name", None) == constraint:
             raise error from integrity_error
         raise
+
+
+def init_db(bind=engine) -> None:
+    raise NotImplementedError
