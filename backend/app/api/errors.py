@@ -3,9 +3,11 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.services.auth import InvalidCredentialsError
 from app.services.users import DuplicateEmailError
 
 DOMAIN_ERROR_STATUS: dict[type[Exception], int] = {
+    InvalidCredentialsError: 401,
     DuplicateEmailError: 409,
 }
 
