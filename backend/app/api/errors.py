@@ -5,6 +5,9 @@ from fastapi.responses import JSONResponse
 
 from app.services.auth import InvalidCredentialsError
 from app.services.bookings import (
+    BookingAlreadyCancelledError,
+    BookingNotFoundError,
+    BookingNotOwnedError,
     EventAlreadyStartedError,
     InvalidTicketCountError,
     NotEnoughSeatsError,
@@ -21,12 +24,15 @@ from app.services.users import DuplicateEmailError
 
 DOMAIN_ERROR_STATUS: dict[type[Exception], int] = {
     InvalidCredentialsError: 401,
+    BookingNotOwnedError: 403,
     EventNotFoundError: 404,
+    BookingNotFoundError: 404,
     DuplicateEmailError: 409,
     DuplicateEventCodeError: 409,
     EventHasBookingsError: 409,
     NotEnoughSeatsError: 409,
     EventAlreadyStartedError: 409,
+    BookingAlreadyCancelledError: 409,
     InvalidTicketCountError: 422,
     InvalidCategoryError: 422,
     InvalidSeatCountError: 422,
