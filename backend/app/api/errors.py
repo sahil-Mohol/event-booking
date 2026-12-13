@@ -10,6 +10,7 @@ from app.services.events import (
     EventNotFoundError,
     InvalidCategoryError,
     InvalidSearchRangeError,
+    InvalidSeatCountError,
 )
 from app.services.users import DuplicateEmailError
 
@@ -20,6 +21,7 @@ DOMAIN_ERROR_STATUS: dict[type[Exception], int] = {
     DuplicateEventCodeError: 409,
     EventHasBookingsError: 409,
     InvalidCategoryError: 422,
+    InvalidSeatCountError: 422,
     InvalidSearchRangeError: 422,
 }
 

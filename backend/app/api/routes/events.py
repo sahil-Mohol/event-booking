@@ -4,8 +4,9 @@ from decimal import Decimal
 from fastapi import APIRouter, Response, status
 
 from app.api.deps import AdminUser, CurrentUser, DbSession, Now
-from app.api.schemas import EventCreate, EventResponse, EventUpdate
+from app.api.schemas import AddSeatsRequest, EventCreate, EventResponse, EventUpdate
 from app.services.events import (
+    add_seats,
     create_event,
     delete_event,
     get_event_or_raise,
@@ -67,3 +68,10 @@ def update(event_id: int, payload: EventUpdate, _admin: AdminUser, session: DbSe
 def delete(event_id: int, _admin: AdminUser, session: DbSession) -> Response:
     delete_event(session, event_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{event_id}/add-seats", response_model=EventResponse)
+def add_seats_to_event(
+    event_id: int, payload: AddSeatsRequest, _admin: AdminUser, session: DbSession
+):
+    return add_seats(session, event_id, payload.seats)

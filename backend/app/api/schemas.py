@@ -63,3 +63,7 @@ class EventUpdate(BaseModel):
 
 class EventCreate(EventUpdate):
     seats_available: PositiveWholeNumber
+
+
+class AddSeatsRequest(BaseModel):
+    seats: PositiveWholeNumber
