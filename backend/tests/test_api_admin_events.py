@@ -163,3 +163,48 @@ def test_deleting_an_event_with_bookings_returns_409(
 
     assert response.status_code == 409
     assert "bookings" in response.json()["detail"]
+
+
+def seats_of(db_session, event):
+    db_session.expire_all()
+    return db_session.get(Event, event.id).seats_available
+
+
+def test_admin_adds_seats_and_gets_the_updated_event(client, db_session, admin_headers, event):
+    response = client.post(
+        f"/api/events/{event.id}/add-seats", json={"seats": 25}, headers=admin_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["seats_available"] == 125
+    assert seats_of(db_session, event) == 125
+
+
+def test_adding_seats_as_a_regular_user_returns_403(client, db_session, user_headers, event):
+    response = client.post(
+        f"/api/events/{event.id}/add-seats", json={"seats": 25}, headers=user_headers
+    )
+
+    assert response.status_code == 403
+    assert seats_of(db_session, event) == 100
+
+
+def test_adding_seats_to_an_event_that_does_not_exist_returns_404(client, admin_headers):
+    response = client.post(
+        f"/api/events/{MISSING_EVENT_ID}/add-seats", json={"seats": 5}, headers=admin_headers
+    )
+
+    assert response.status_code == 404
+    assert str(MISSING_EVENT_ID) in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{"seats": 0}, {"seats": -1}, {"seats": True}, {"seats": "2"}, {"seats": 2.0}, {}],
+    ids=["zero", "negative", "true", "string", "float", "missing"],
+)
+def test_adding_an_invalid_seat_count_returns_422(client, db_session, admin_headers, event, body):
+    response = client.post(f"/api/events/{event.id}/add-seats", json=body, headers=admin_headers)
+
+    assert response.status_code == 422
+    assert seats_of(db_session, event) == 100
