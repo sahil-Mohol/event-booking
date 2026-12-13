@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from app.services.events import create_event
-from tests.factories import NOW, bearer, valid_event_fields
+from tests.factories import MISSING_EVENT_ID, NOW, bearer, valid_event_fields
 
 
 def test_list_events_returns_upcoming_events_soonest_first(client, db_session, user_headers):
@@ -114,3 +114,23 @@ def test_search_events_with_invalid_filters_returns_422(client, user_headers, pa
 
 def test_search_events_requires_a_login(client):
     assert client.get("/api/events/search").status_code == 401
+
+
+def test_get_event_returns_the_event(client, db_session, user_headers):
+    event = create_event(db_session, **valid_event_fields())
+
+    response = client.get(f"/api/events/{event.id}", headers=user_headers)
+
+    assert response.status_code == 200
+    assert response.json()["code"] == "EVT-001"
+
+
+def test_get_event_that_does_not_exist_returns_404(client, user_headers):
+    response = client.get(f"/api/events/{MISSING_EVENT_ID}", headers=user_headers)
+
+    assert response.status_code == 404
+    assert str(MISSING_EVENT_ID) in response.json()["detail"]
+
+
+def test_get_event_with_a_non_numeric_id_returns_422(client, user_headers):
+    assert client.get("/api/events/abc", headers=user_headers).status_code == 422
