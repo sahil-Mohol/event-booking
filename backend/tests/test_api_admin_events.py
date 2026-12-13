@@ -1,9 +1,12 @@
+from datetime import timedelta
+
 import pytest
 from sqlalchemy import select
 
 from app.models import Event
+from app.services.bookings import book_tickets
 from app.services.events import create_event
-from tests.factories import MISSING_EVENT_ID, valid_event_fields
+from tests.factories import MISSING_EVENT_ID, NOW, valid_event_fields
 
 VALID_EVENT = {
     "code": "EVT-001",
@@ -130,3 +133,33 @@ def test_updating_an_event_with_invalid_input_returns_422(client, admin_headers,
     response = client.put(f"/api/events/{event.id}", json=UPDATE | overrides, headers=admin_headers)
 
     assert response.status_code == 422
+
+
+def test_admin_deletes_an_event_and_gets_204(client, db_session, admin_headers, event):
+    response = client.delete(f"/api/events/{event.id}", headers=admin_headers)
+
+    assert response.status_code == 204
+    db_session.expire_all()
+    assert db_session.get(Event, event.id) is None
+
+
+def test_deleting_an_event_as_a_regular_user_returns_403(client, user_headers, event):
+    assert client.delete(f"/api/events/{event.id}", headers=user_headers).status_code == 403
+
+
+def test_deleting_an_event_that_does_not_exist_returns_404(client, admin_headers):
+    response = client.delete(f"/api/events/{MISSING_EVENT_ID}", headers=admin_headers)
+
+    assert response.status_code == 404
+
+
+def test_deleting_an_event_with_bookings_returns_409(
+    client, db_session, admin_headers, regular_user
+):
+    event = create_event(db_session, **valid_event_fields(starts_at=NOW + timedelta(days=30)))
+    book_tickets(db_session, user_id=regular_user.id, event_id=event.id, tickets=1, now=NOW)
+
+    response = client.delete(f"/api/events/{event.id}", headers=admin_headers)
+
+    assert response.status_code == 409
+    assert "bookings" in response.json()["detail"]
