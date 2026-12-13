@@ -4,6 +4,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.models import Booking, BookingStatus, Event
+from app.services.events import EventNotFoundError
 from app.validation import is_whole_number_at_least_one
 
 
@@ -40,6 +41,8 @@ def book_tickets(
             f"Tickets must be a whole number of at least 1, got {tickets!r}."
         )
     event = session.get(Event, event_id)
+    if event is None:
+        raise EventNotFoundError(f"Event {event_id} does not exist.")
     _ensure_not_started(event, now)
     # One conditional UPDATE: the check and the decrement happen atomically in the
     # database, so two concurrent bookings can never take the same seats.
