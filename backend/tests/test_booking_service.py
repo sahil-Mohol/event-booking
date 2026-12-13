@@ -15,8 +15,8 @@ from app.services.bookings import (
     book_tickets,
     cancel_booking,
 )
-from app.services.events import EventHasBookingsError, create_event, delete_event
-from tests.factories import NOW, valid_event_fields
+from app.services.events import EventHasBookingsError, create_event, delete_event, update_event
+from tests.factories import NOW, editable_event_fields, valid_event_fields
 
 
 @pytest.fixture
@@ -174,3 +174,10 @@ def test_delete_event_with_any_booking_is_refused(db_session, user, event, booki
     db_session.expire_all()
     assert db_session.get(Event, event.id) is not None
     assert db_session.get(Booking, booking.id) is not None
+
+
+def test_changing_the_event_price_after_booking_keeps_the_booking_total(db_session, event, booking):
+    update_event(db_session, event.id, **editable_event_fields(ticket_price=Decimal("999.00")))
+
+    db_session.expire_all()
+    assert db_session.get(Booking, booking.id).total_price == Decimal("1497.00")
