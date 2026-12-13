@@ -1,9 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
+import jwt
 from argon2.exceptions import VerificationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models import User
 from app.security import password_hasher
 
@@ -26,5 +28,11 @@ def authenticate_user(session: Session, *, email: str, password: str) -> User:
     return user
 
 
+JWT_ALGORITHM = "HS256"
+
+
 def create_access_token(user_id: int, *, now: datetime) -> str:
-    raise NotImplementedError
+    settings = get_settings()
+    expires_at = now + timedelta(minutes=settings.jwt_expire_minutes)
+    claims = {"sub": str(user_id), "exp": int(expires_at.timestamp())}
+    return jwt.encode(claims, settings.jwt_secret, algorithm=JWT_ALGORITHM)
