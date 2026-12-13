@@ -73,6 +73,8 @@ def book_tickets(
 
 def cancel_booking(session: Session, *, booking_id: int, user_id: int, now: datetime) -> Booking:
     booking = session.get(Booking, booking_id)
+    if booking is None:
+        raise BookingNotFoundError(f"Booking {booking_id} does not exist.")
     if booking.user_id != user_id:
         raise BookingNotOwnedError(f"Booking {booking_id} belongs to another user.")
     event = session.get(Event, booking.event_id)
