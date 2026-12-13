@@ -23,3 +23,7 @@ def register_user(session: Session, *, email: str, password: str) -> User:
         DuplicateEmailError(f"A user with email {normalised_email!r} already exists."),
     )
     return user
+
+
+def create_admin(session: Session, *, email: str, password: str) -> User:
+    raise NotImplementedError
