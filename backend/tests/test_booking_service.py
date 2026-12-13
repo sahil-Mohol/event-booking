@@ -15,8 +15,14 @@ from app.services.bookings import (
     book_tickets,
     cancel_booking,
 )
-from app.services.events import EventHasBookingsError, create_event, delete_event, update_event
-from tests.factories import NOW, editable_event_fields, valid_event_fields
+from app.services.events import (
+    EventHasBookingsError,
+    EventNotFoundError,
+    create_event,
+    delete_event,
+    update_event,
+)
+from tests.factories import MISSING_EVENT_ID, NOW, editable_event_fields, valid_event_fields
 
 
 @pytest.fixture
@@ -181,3 +187,10 @@ def test_changing_the_event_price_after_booking_keeps_the_booking_total(db_sessi
 
     db_session.expire_all()
     assert db_session.get(Booking, booking.id).total_price == Decimal("1497.00")
+
+
+def test_book_tickets_for_an_event_that_does_not_exist_raises_not_found(db_session, user):
+    with pytest.raises(EventNotFoundError, match=str(MISSING_EVENT_ID)):
+        book_tickets(db_session, user_id=user.id, event_id=MISSING_EVENT_ID, tickets=1, now=NOW)
+
+    assert booking_count(db_session) == 0
