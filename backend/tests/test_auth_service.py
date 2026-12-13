@@ -7,9 +7,11 @@ from argon2 import PasswordHasher
 from app.config import get_settings
 from app.models import User
 from app.services.auth import (
+    InvalidAccessTokenError,
     InvalidCredentialsError,
     authenticate_user,
     create_access_token,
+    user_id_from_token,
 )
 from tests.factories import NOW
 
@@ -58,3 +60,38 @@ def test_create_access_token_is_hs256_with_user_id_and_60_minute_expiry():
     )
     assert claims["sub"] == "42"
     assert claims["exp"] == int((NOW + timedelta(minutes=60)).timestamp())
+
+
+def signed(claims, secret=None):
+    return jwt.encode(claims, secret or get_settings().jwt_secret, algorithm="HS256")
+
+
+def test_user_id_from_token_reads_back_a_valid_token():
+    token = create_access_token(42, now=NOW)
+
+    assert user_id_from_token(token, now=NOW + timedelta(minutes=59)) == 42
+
+
+EXPIRES = int((NOW + timedelta(minutes=60)).timestamp())
+
+
+@pytest.mark.parametrize(
+    ("token", "now"),
+    [
+        pytest.param(
+            signed({"sub": "42", "exp": EXPIRES}), NOW + timedelta(minutes=60), id="expired"
+        ),
+        pytest.param(
+            signed({"sub": "42", "exp": EXPIRES}, secret="another-secret-that-is-32-bytes-long!"),
+            NOW,
+            id="wrong-signature",
+        ),
+        pytest.param("not-a-jwt", NOW, id="garbage"),
+        pytest.param(signed({"exp": EXPIRES}), NOW, id="no-sub"),
+        pytest.param(signed({"sub": "42"}), NOW, id="no-exp"),
+        pytest.param(signed({"sub": "alice", "exp": EXPIRES}), NOW, id="non-numeric-sub"),
+    ],
+)
+def test_user_id_from_token_rejects_invalid_tokens(token, now):
+    with pytest.raises(InvalidAccessTokenError):
+        user_id_from_token(token, now=now)

@@ -17,6 +17,10 @@ class InvalidCredentialsError(Exception):
     pass
 
 
+class InvalidAccessTokenError(Exception):
+    pass
+
+
 def authenticate_user(session: Session, *, email: str, password: str) -> User:
     user = session.scalars(select(User).where(User.email == email.strip().lower())).one_or_none()
     try:
@@ -36,3 +40,7 @@ def create_access_token(user_id: int, *, now: datetime) -> str:
     expires_at = now + timedelta(minutes=settings.jwt_expire_minutes)
     claims = {"sub": str(user_id), "exp": int(expires_at.timestamp())}
     return jwt.encode(claims, settings.jwt_secret, algorithm=JWT_ALGORITHM)
+
+
+def user_id_from_token(token: str, *, now: datetime) -> int:
+    raise NotImplementedError
