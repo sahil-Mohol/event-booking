@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from app.models import Booking, Event, User
 from app.services.bookings import (
     BookingAlreadyCancelledError,
+    BookingNotFoundError,
     BookingNotOwnedError,
     EventAlreadyStartedError,
     InvalidTicketCountError,
@@ -194,3 +195,10 @@ def test_book_tickets_for_an_event_that_does_not_exist_raises_not_found(db_sessi
         book_tickets(db_session, user_id=user.id, event_id=MISSING_EVENT_ID, tickets=1, now=NOW)
 
     assert booking_count(db_session) == 0
+
+
+def test_cancel_booking_that_does_not_exist_raises_not_found(db_session, user):
+    missing_booking_id = 999_999
+
+    with pytest.raises(BookingNotFoundError, match=str(missing_booking_id)):
+        cancel_booking(db_session, booking_id=missing_booking_id, user_id=user.id, now=NOW)
