@@ -2,6 +2,8 @@ import pytest
 from sqlalchemy import select
 
 from app.models import Event
+from app.services.events import create_event
+from tests.factories import MISSING_EVENT_ID, valid_event_fields
 
 VALID_EVENT = {
     "code": "EVT-001",
@@ -71,3 +73,60 @@ def test_creating_an_event_with_invalid_input_returns_422(
 
     assert response.status_code == 422
     assert db_session.scalars(select(Event)).first() is None
+
+
+UPDATE = {k: v for k, v in VALID_EVENT.items() if k != "seats_available"} | {
+    "code": "EVT-002",
+    "name": "Jazz Evening",
+    "category": "theatre",
+    "ticket_price": "750.50",
+}
+
+
+@pytest.fixture
+def event(db_session):
+    return create_event(db_session, **valid_event_fields())
+
+
+def test_admin_updates_an_event_and_seats_stay_unchanged(client, admin_headers, event):
+    response = client.put(f"/api/events/{event.id}", json=UPDATE, headers=admin_headers)
+
+    assert response.status_code == 200
+    assert response.json() == UPDATE | {"id": event.id, "seats_available": 100}
+
+
+def test_updating_an_event_as_a_regular_user_returns_403(client, user_headers, event):
+    response = client.put(f"/api/events/{event.id}", json=UPDATE, headers=user_headers)
+
+    assert response.status_code == 403
+
+
+def test_updating_an_event_that_does_not_exist_returns_404(client, admin_headers):
+    response = client.put(f"/api/events/{MISSING_EVENT_ID}", json=UPDATE, headers=admin_headers)
+
+    assert response.status_code == 404
+
+
+def test_updating_an_event_to_an_existing_code_returns_409(
+    client, db_session, admin_headers, event
+):
+    create_event(db_session, **valid_event_fields(code="EVT-002"))
+
+    response = client.put(f"/api/events/{event.id}", json=UPDATE, headers=admin_headers)
+
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param({"seats_available": 250}, id="seats-not-editable"),
+        pytest.param({"category": "music"}, id="unknown-category"),
+        pytest.param({"starts_at": "2027-06-01T18:00:00"}, id="naive-datetime"),
+        pytest.param({"name": "  "}, id="blank-name"),
+    ],
+)
+def test_updating_an_event_with_invalid_input_returns_422(client, admin_headers, event, overrides):
+    response = client.put(f"/api/events/{event.id}", json=UPDATE | overrides, headers=admin_headers)
+
+    assert response.status_code == 422
