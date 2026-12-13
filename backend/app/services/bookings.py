@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models import Booking, BookingStatus, Event
@@ -99,4 +99,10 @@ def cancel_booking(session: Session, *, booking_id: int, user_id: int, now: date
 
 
 def list_user_bookings(session: Session, user_id: int) -> list[Booking]:
-    raise NotImplementedError
+    """All of the user's bookings, cancelled ones included, newest first."""
+    query = (
+        select(Booking)
+        .where(Booking.user_id == user_id)
+        .order_by(Booking.booked_at.desc(), Booking.id.desc())
+    )
+    return list(session.scalars(query))
