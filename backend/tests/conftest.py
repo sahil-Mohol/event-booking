@@ -35,6 +35,7 @@ def _point_app_at_test_database() -> None:
 _point_app_at_test_database()
 
 # These imports must come after the redirect above.
+import app.models  # noqa: E402, F401  (registers every table on Base.metadata)
 from app.db import Base, SessionLocal, get_db  # noqa: E402
 from app.db import engine as app_engine  # noqa: E402
 from app.main import app  # noqa: E402
