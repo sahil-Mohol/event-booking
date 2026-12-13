@@ -38,7 +38,7 @@ class EventHasBookingsError(Exception):
     pass
 
 
-def _get_event_or_raise(session: Session, event_id: int) -> Event:
+def get_event_or_raise(session: Session, event_id: int) -> Event:
     event = session.get(Event, event_id)
     if event is None:
         raise EventNotFoundError(f"Event {event_id} does not exist.")
@@ -96,7 +96,7 @@ def update_event(
     starts_at: datetime,
     ticket_price: Decimal,
 ) -> Event:
-    event = _get_event_or_raise(session, event_id)
+    event = get_event_or_raise(session, event_id)
     _ensure_valid_category(category)
     event.code = code
     event.name = name
@@ -113,7 +113,7 @@ def list_upcoming_events(session: Session, *, now: datetime) -> list[Event]:
 
 
 def delete_event(session: Session, event_id: int) -> None:
-    event = _get_event_or_raise(session, event_id)
+    event = get_event_or_raise(session, event_id)
     session.delete(event)
     commit_translating_violation(
         session,
@@ -127,7 +127,7 @@ def add_seats(session: Session, event_id: int, seats: int) -> Event:
         raise InvalidSeatCountError(
             f"Seats to add must be a whole number of at least 1, got {seats!r}."
         )
-    event = _get_event_or_raise(session, event_id)
+    event = get_event_or_raise(session, event_id)
     # Increment in SQL, not Python, so concurrent changes to the count aren't lost.
     event.seats_available = Event.seats_available + seats
     session.commit()
