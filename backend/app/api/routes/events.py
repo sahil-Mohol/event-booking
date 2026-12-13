@@ -5,7 +5,7 @@ from fastapi import APIRouter
 
 from app.api.deps import CurrentUser, DbSession, Now
 from app.api.schemas import EventResponse
-from app.services.events import list_upcoming_events, search_events
+from app.services.events import get_event_or_raise, list_upcoming_events, search_events
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -39,3 +39,8 @@ def search(
         min_price=min_price,
         max_price=max_price,
     )
+
+
+@router.get("/{event_id}", response_model=EventResponse)
+def get_event(event_id: int, _user: CurrentUser, session: DbSession):
+    return get_event_or_raise(session, event_id)
