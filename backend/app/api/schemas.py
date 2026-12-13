@@ -49,16 +49,6 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 Price = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
 
 
-class EventCreate(BaseModel):
-    code: Code
-    name: Text
-    venue: Text
-    category: str
-    starts_at: AwareDatetime
-    ticket_price: Price
-    seats_available: PositiveWholeNumber
-
-
 class EventUpdate(BaseModel):
     # seats_available is not editable: sending it is a 422, not silently ignored.
     model_config = ConfigDict(extra="forbid")
@@ -69,3 +59,7 @@ class EventUpdate(BaseModel):
     category: str
     starts_at: AwareDatetime
     ticket_price: Price
+
+
+class EventCreate(EventUpdate):
+    seats_available: PositiveWholeNumber
