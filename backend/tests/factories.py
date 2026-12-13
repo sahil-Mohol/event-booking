@@ -30,3 +30,10 @@ def editable_event_fields(**overrides):
     fields = valid_event_fields(**overrides)
     del fields["seats_available"]
     return fields
+
+
+def bearer(user, *, now=NOW):
+    """Authorization header with a token for `user`, issued at `now`."""
+    from app.services.auth import create_access_token
+
+    return {"Authorization": f"Bearer {create_access_token(user.id, now=now)}"}

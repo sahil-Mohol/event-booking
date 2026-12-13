@@ -36,9 +36,12 @@ _point_app_at_test_database()
 
 # These imports must come after the redirect above.
 import app.models  # noqa: E402, F401  (registers every table on Base.metadata)
+from app.api.deps import get_now  # noqa: E402
 from app.db import Base, SessionLocal, get_db  # noqa: E402
 from app.db import engine as app_engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import User  # noqa: E402
+from tests.factories import NOW, PASSWORD_HASH, bearer  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -73,13 +76,41 @@ def db_session(engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def client(db_session: Session) -> Iterator[TestClient]:
-    """TestClient whose requests use the test's db_session."""
+    """TestClient whose requests use the test's db_session and a clock fixed at NOW."""
 
     def override_get_db() -> Iterator[Session]:
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_now] = lambda: NOW
     try:
         yield TestClient(app)
     finally:
         app.dependency_overrides.clear()
+
+
+def _add_user(db_session: Session, email: str, *, is_admin: bool) -> User:
+    user = User(email=email, password_hash=PASSWORD_HASH, is_admin=is_admin)
+    db_session.add(user)
+    db_session.commit()
+    return user
+
+
+@pytest.fixture
+def regular_user(db_session: Session) -> User:
+    return _add_user(db_session, "user@example.com", is_admin=False)
+
+
+@pytest.fixture
+def admin_user(db_session: Session) -> User:
+    return _add_user(db_session, "admin@example.com", is_admin=True)
+
+
+@pytest.fixture
+def user_headers(regular_user: User) -> dict[str, str]:
+    return bearer(regular_user)
+
+
+@pytest.fixture
+def admin_headers(admin_user: User) -> dict[str, str]:
+    return bearer(admin_user)
