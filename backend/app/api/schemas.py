@@ -57,3 +57,15 @@ class EventCreate(BaseModel):
     starts_at: AwareDatetime
     ticket_price: Price
     seats_available: PositiveWholeNumber
+
+
+class EventUpdate(BaseModel):
+    # seats_available is not editable: sending it is a 422, not silently ignored.
+    model_config = ConfigDict(extra="forbid")
+
+    code: Code
+    name: Text
+    venue: Text
+    category: str
+    starts_at: AwareDatetime
+    ticket_price: Price
