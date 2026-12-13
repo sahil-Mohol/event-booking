@@ -4,6 +4,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.services.auth import InvalidCredentialsError
+from app.services.bookings import (
+    EventAlreadyStartedError,
+    InvalidTicketCountError,
+    NotEnoughSeatsError,
+)
 from app.services.events import (
     DuplicateEventCodeError,
     EventHasBookingsError,
@@ -20,6 +25,9 @@ DOMAIN_ERROR_STATUS: dict[type[Exception], int] = {
     DuplicateEmailError: 409,
     DuplicateEventCodeError: 409,
     EventHasBookingsError: 409,
+    NotEnoughSeatsError: 409,
+    EventAlreadyStartedError: 409,
+    InvalidTicketCountError: 422,
     InvalidCategoryError: 422,
     InvalidSeatCountError: 422,
     InvalidSearchRangeError: 422,

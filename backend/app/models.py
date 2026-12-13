@@ -3,7 +3,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import DateTime, ForeignKey, Numeric, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
@@ -58,3 +58,5 @@ class Booking(Base):
     total_price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     booked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(20))
+
+    event: Mapped[Event] = relationship()

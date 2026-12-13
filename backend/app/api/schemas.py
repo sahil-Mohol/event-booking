@@ -67,3 +67,28 @@ class EventCreate(EventUpdate):
 
 class AddSeatsRequest(BaseModel):
     seats: PositiveWholeNumber
+
+
+class BookRequest(BaseModel):
+    tickets: PositiveWholeNumber
+
+
+class EventSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name: str
+    venue: str
+    starts_at: datetime
+
+
+class BookingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    tickets: int
+    total_price: Decimal
+    booked_at: datetime
+    status: str
+    event: EventSummary
