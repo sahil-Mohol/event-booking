@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from argon2.exceptions import VerificationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,3 +24,7 @@ def authenticate_user(session: Session, *, email: str, password: str) -> User:
     if user is None:
         raise InvalidCredentialsError("Invalid email or password.")
     return user
+
+
+def create_access_token(user_id: int, *, now: datetime) -> str:
+    raise NotImplementedError
