@@ -15,6 +15,7 @@ from app.services.bookings import (
     NotEnoughSeatsError,
     book_tickets,
     cancel_booking,
+    list_user_bookings,
 )
 from app.services.events import (
     EventHasBookingsError,
@@ -202,3 +203,31 @@ def test_cancel_booking_that_does_not_exist_raises_not_found(db_session, user):
 
     with pytest.raises(BookingNotFoundError, match=str(missing_booking_id)):
         cancel_booking(db_session, booking_id=missing_booking_id, user_id=user.id, now=NOW)
+
+
+def test_list_user_bookings_returns_only_their_bookings_newest_first_including_cancelled(
+    db_session, user, event
+):
+    other_user = User(email="eve@example.com", password_hash="not-a-real-hash")
+    db_session.add(other_user)
+    db_session.commit()
+
+    def book_at(owner, minutes_after_now):
+        return book_tickets(
+            db_session,
+            user_id=owner.id,
+            event_id=event.id,
+            tickets=1,
+            now=NOW + timedelta(minutes=minutes_after_now),
+        )
+
+    first = book_at(user, 0)
+    book_at(other_user, 5)
+    second = book_at(user, 10)
+    third = book_at(user, 20)
+    cancel_booking(db_session, booking_id=second.id, user_id=user.id, now=NOW)
+
+    bookings = list_user_bookings(db_session, user.id)
+
+    assert [b.id for b in bookings] == [third.id, second.id, first.id]
+    assert bookings[1].status == "cancelled"

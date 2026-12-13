@@ -96,3 +96,7 @@ def cancel_booking(session: Session, *, booking_id: int, user_id: int, now: date
     )
     session.commit()
     return booking
+
+
+def list_user_bookings(session: Session, user_id: int) -> list[Booking]:
+    raise NotImplementedError
